@@ -137,19 +137,33 @@ def extract_comprehensive_features(eeg_window, sfreq, target_length=25):
     return np.array(all_features)  # Shape: (n_channels, target_length)
 
 
-def load_seed_vla_vrw_data(eeg_folder, perclos_folder, channels=['Fz', 'F3', 'F4', 'Cz', 'P3', 'P4']):
+def load_seed_vla_vrw_data(eeg_folder, perclos_folder, channels=['Fz', 'F3', 'F4', 'Cz', 'P3', 'P4'],
+                          subject_ids=None):
     """
     Load SEED_VLA_VRW dataset from lab folder
     :param eeg_folder: Path to EEG folder (containing .edf files)
     :param perclos_folder: Path to PERCLOS folder (containing .mat files)
     :param channels: List of EEG channels to extract
+    :param subject_ids: List of subject IDs to load (for cross-subject validation). If None, load all subjects.
     :return: EEG data array and labels array
     """
     all_eeg_data = []
     all_labels = []
     
     # Get all edf files
-    edf_files = sorted([f for f in os.listdir(eeg_folder) if f.endswith('.edf')])
+    all_edf_files = sorted([f for f in os.listdir(eeg_folder) if f.endswith('.edf')])
+
+    # Filter by subject IDs if specified
+    if subject_ids is not None:
+        edf_files = [f for f in all_edf_files if os.path.splitext(f)[0] in [str(sid) for sid in subject_ids]]
+        print(f"\n加载受试者: {subject_ids}")
+        print(f"对应文件: {edf_files}")
+    else:
+        edf_files = all_edf_files
+
+    if len(edf_files) == 0:
+        print(f"警告：没有找到匹配的EDF文件！")
+        return np.array([]), np.array([])
     
     # First file: check available channels and print info
     first_file = True
@@ -269,7 +283,13 @@ def load_seed_vla_vrw_data(eeg_folder, perclos_folder, channels=['Fz', 'F3', 'F4
                 window_label = labels[i]
             else:
                 window_label = labels[-1]
-            
+
+            # Ensure window_label is a scalar
+            if isinstance(window_label, np.ndarray):
+                window_label = float(window_label.item()) if window_label.size == 1 else float(window_label.mean())
+            else:
+                window_label = float(window_label)
+
             all_eeg_data.append(features)
             all_labels.append(window_label)
     
@@ -296,8 +316,9 @@ class MyDataset(Dataset):
 
 class SEEDVLAVRWDataset(Dataset):
     """Dataset class for SEED_VLA_VRW data"""
-    def __init__(self, eeg_folder, perclos_folder, channels=['Fz', 'F3', 'F4', 'Cz', 'P3', 'P4']):
-        data_eeg, labels = load_seed_vla_vrw_data(eeg_folder, perclos_folder, channels)
+    def __init__(self, eeg_folder, perclos_folder, channels=['Fz', 'F3', 'F4', 'Cz', 'P3', 'P4'],
+                 subject_ids=None):
+        data_eeg, labels = load_seed_vla_vrw_data(eeg_folder, perclos_folder, channels, subject_ids)
         self.inputs = data_eeg
         self.labels = labels
         

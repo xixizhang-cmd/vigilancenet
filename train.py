@@ -63,11 +63,20 @@ if __name__ == '__main__':
 
     # Load training set
     if config.args.use_seed_vla_vrw:
-        print("Using SEED_VLA_VRW dataset from lab folder...")
+        if config.args.cross_subject:
+            # Cross-subject validation: use specific subjects for training
+            train_subject_ids = [int(s.strip()) for s in config.args.train_subjects.split(',')]
+            print(f"跨受试者训练模式 - 训练受试者: {train_subject_ids}")
+        else:
+            # Within-subject: use all subjects
+            train_subject_ids = None
+            print("受试者内训练模式 - 使用所有受试者")
+
         train_dataset = SEEDVLAVRWDataset(
             eeg_folder=config.args.eeg_folder,
             perclos_folder=config.args.perclos_folder,
-            channels=['EEG Fz - Pz', 'EEG F3 - Pz', 'EEG F4 - Pz', 'EEG Cz - Pz', 'EEG P3 - Pz', 'EEG P4 - Pz']
+            channels=['EEG Fz - Pz', 'EEG F3 - Pz', 'EEG F4 - Pz', 'EEG Cz - Pz', 'EEG P3 - Pz', 'EEG P4 - Pz'],
+            subject_ids=train_subject_ids
         )
     else:
         train_dataset = MyDataset(path=config.args.train_data_path)
