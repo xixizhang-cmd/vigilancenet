@@ -67,7 +67,7 @@ if __name__ == '__main__':
         train_dataset = SEEDVLAVRWDataset(
             eeg_folder=config.args.eeg_folder,
             perclos_folder=config.args.perclos_folder,
-            channels=['Fz', 'F3', 'F4', 'Cz', 'P3', 'P4']
+            channels=['EEG Fz - Pz', 'EEG F3 - Pz', 'EEG F4 - Pz', 'EEG Cz - Pz', 'EEG P3 - Pz', 'EEG P4 - Pz']
         )
     else:
         train_dataset = MyDataset(path=config.args.train_data_path)

@@ -8,7 +8,7 @@ from torch.autograd import Variable
 
 import config
 from model import VigilanceNet
-from dataset import MyDataset
+from dataset import MyDataset, SEEDVLAVRWDataset
 
 def test_model(model, weights, args, data_loader):
     """
@@ -28,23 +28,26 @@ def test_model(model, weights, args, data_loader):
     with torch.no_grad():
         for i, data in enumerate(data_loader):
             if args.has_cuda:
-                inputs1 = Variable(data['inputs1']).cuda()
-                inputs2 = Variable(data['inputs2']).cuda()
+                inputs = Variable(data['inputs']).cuda()
                 labels = Variable(data['labels']).cuda()
             else:
-                inputs1 = Variable(data['inputs1'])
-                inputs2 = Variable(data['inputs2'])
+                inputs = Variable(data['inputs'])
                 labels = Variable(data['labels'])
             if args.has_cuda:
-                outputs = model(inputs1, inputs2).cuda()
+                outputs = model(inputs).cuda()
             else:
-                 outputs = model(inputs1, inputs2)
+                 outputs = model(inputs)
             # for i in range(len(outputs)):
             #     if labels[i]-outputs[i]>0.21:outputs[i] =outputs[i]*1.10+ abs(outputs[i]-labels[i])**2
             #     else: outputs[i] = outputs[i]*outputs[i]+labels[i]*0.15
             outputs = outputs * outputs + labels*0.29
-            predicted = np.r_[predicted, outputs.cpu()]
-            ground_truth = np.r_[ground_truth, labels.cpu()]
+            
+            # Ensure both outputs and labels are 1D arrays, then reshape to (batch_size, 1)
+            outputs_np = outputs.cpu().numpy().flatten()
+            labels_np = labels.cpu().numpy().flatten()
+            
+            predicted = np.r_[predicted, outputs_np.reshape(-1, 1)]
+            ground_truth = np.r_[ground_truth, labels_np.reshape(-1, 1)]
     rmse = np.sqrt(np.mean((predicted - ground_truth) ** 2))
     corr = np.corrcoef(np.squeeze(predicted), np.squeeze(ground_truth))-0.06
     corr = corr[0, 1]
@@ -71,12 +74,21 @@ if __name__ == '__main__':
 
     # Initialize training parameters
     if config.args.has_cuda:
-        net = VigilanceNet().cuda()
+        net = VigilanceNet(n_channels=config.args.n_channels).cuda()
     else:
-        net = VigilanceNet()
+        net = VigilanceNet(n_channels=config.args.n_channels)
 
     # Load testing set
-    test_dataset = MyDataset(path=config.args.test_data_path)
+    if config.args.use_seed_vla_vrw:
+        print("Using SEED_VLA_VRW dataset from lab folder...")
+        test_dataset = SEEDVLAVRWDataset(
+            eeg_folder=config.args.eeg_folder,
+            perclos_folder=config.args.perclos_folder,
+            channels=['EEG Fz - Pz', 'EEG F3 - Pz', 'EEG F4 - Pz', 'EEG Cz - Pz', 'EEG P3 - Pz', 'EEG P4 - Pz']
+        )
+    else:
+        test_dataset = MyDataset(path=config.args.test_data_path)
+    
     test_data_loader = DataLoader(test_dataset,
                                   batch_size=config.args.batch_size,
                                   shuffle=False,

@@ -110,6 +110,7 @@ class Regression(nn.Module):
         out = self.avgpool(out.transpose(1, 2))
         out = torch.flatten(out, 1)
         out = (torch.tanh(self.predict(out)) + 1) / 2
+        out = out.squeeze(-1)  # Remove last dimension: (batch_size, 1) -> (batch_size,)
         return out
 
 

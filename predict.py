@@ -10,7 +10,7 @@ import config
 from model import VigilanceNet
 
 # 常量定义
-USEFUL_CHANNELS = 8  # 只使用前8个通道
+USEFUL_CHANNELS = 6  # 只使用前8个通道
 TARGET_SAMPLE_RATE = 200  # 目标采样率
 BUFFER_DURATION = 4  # 缓冲区时长(秒)
 BUFFER_SIZE = int(TARGET_SAMPLE_RATE * BUFFER_DURATION)  # 200Hz * 4s = 800样本
@@ -25,11 +25,11 @@ def debug_print(data, stage_name, max_display=5):
         print(data[:, :max_display] if data.ndim == 2 else data[:max_display])
 
 
-def load_model(model_path=config.args.finish_weights_path):
+def load_model(model_path=config.args.finish_weights_path, n_channels=8):
     """加载预训练的PyTorch模型"""
     try:
         debug_print(None, "开始加载模型")
-        model = VigilanceNet()
+        model = VigilanceNet(n_channels=n_channels)
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         debug_print(None, f"使用设备: {device}")
 
@@ -104,7 +104,7 @@ def extract_de_features(data, sfreq=TARGET_SAMPLE_RATE):
 
 if __name__ == "__main__":
     # 加载模型
-    model, device = load_model()
+    model, device = load_model(n_channels=6)  # 改为6通道
 
     # 连接EEG流
     print("搜索LSL流...")

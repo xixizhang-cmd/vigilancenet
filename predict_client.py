@@ -18,7 +18,7 @@ from model import VigilanceNet
 # =================================
 # 参数设置
 # =================================
-USEFUL_CHANNELS = 8  # 只使用前8个通道
+USEFUL_CHANNELS = 6  # 只使用前8个通道
 TARGET_SAMPLE_RATE = 200  # 目标采样率
 BUFFER_DURATION = 4  # 缓冲区时长(秒)
 BUFFER_SIZE = int(TARGET_SAMPLE_RATE * BUFFER_DURATION)  # 200Hz * 4s = 800样本
@@ -29,11 +29,11 @@ SERVER_HOST = '127.0.0.1'  # 修改为您的服务器地址
 SERVER_PORT = 8888         # 修改为您的服务器端口
 
 
-def load_model(model_path=config.args.finish_weights_path):
+def load_model(model_path=config.args.finish_weights_path, n_channels=8):
     """加载预训练的PyTorch模型"""
     try:
         print("开始加载模型...")
-        model = VigilanceNet()
+        model = VigilanceNet(n_channels=n_channels)
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         print(f"使用设备: {device}")
 
