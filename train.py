@@ -3,6 +3,8 @@ import torch.nn as nn
 from torch import optim
 from torch.utils.data import DataLoader
 from torch.autograd import Variable
+import numpy as np
+import os
 
 import config
 from model import VigilanceNet
@@ -46,6 +48,48 @@ def train_model(args, model, data_loader, criterion, optimizer):
     print('Finished training')
 
 
+def random_split_subjects(eeg_folder, test_ratio=0.2, random_seed=42):
+    """
+    随机划分训练集和测试集受试者
+    :param eeg_folder: EEG文件夹路径
+    :param test_ratio: 测试集比例
+    :param random_seed: 随机种子
+    :return: train_subject_ids, test_subject_ids
+    """
+    # 获取所有受试者ID
+    all_edf_files = sorted([f for f in os.listdir(eeg_folder) if f.endswith('.edf')])
+    all_subject_ids = [int(os.path.splitext(f)[0]) for f in all_edf_files]
+    
+    if len(all_subject_ids) == 0:
+        raise ValueError(f"在 {eeg_folder} 中未找到任何EDF文件")
+    
+    print(f"\n{'='*60}")
+    print(f"可用受试者: {all_subject_ids}")
+    print(f"总数: {len(all_subject_ids)}")
+    
+    # 设置随机种子
+    np.random.seed(random_seed)
+    print(f"随机种子: {random_seed}")
+    
+    # 随机打乱受试者顺序
+    shuffled_subjects = np.array(all_subject_ids)
+    np.random.shuffle(shuffled_subjects)
+    
+    # 计算测试集数量
+    n_test = max(1, int(len(shuffled_subjects) * test_ratio))
+    n_train = len(shuffled_subjects) - n_test
+    
+    # 划分训练集和测试集
+    test_subject_ids = sorted(shuffled_subjects[:n_test].tolist())
+    train_subject_ids = sorted(shuffled_subjects[n_test:].tolist())
+    
+    print(f"训练集受试者 ({n_train}个, {100*(1-test_ratio):.0f}%): {train_subject_ids}")
+    print(f"测试集受试者 ({n_test}个, {100*test_ratio:.0f}%): {test_subject_ids}")
+    print(f"{'='*60}\n")
+    
+    return train_subject_ids, test_subject_ids
+
+
 if __name__ == '__main__':
 
     # Detect cuda status
@@ -64,9 +108,19 @@ if __name__ == '__main__':
     # Load training set
     if config.args.use_seed_vla_vrw:
         if config.args.cross_subject:
-            # Cross-subject validation: use specific subjects for training
-            train_subject_ids = [int(s.strip()) for s in config.args.train_subjects.split(',')]
-            print(f"跨受试者训练模式 - 训练受试者: {train_subject_ids}")
+            # 判断是否使用随机划分
+            if config.args.random_split:
+                # 随机划分训练集和测试集
+                train_subject_ids, test_subject_ids = random_split_subjects(
+                    config.args.eeg_folder,
+                    test_ratio=config.args.test_ratio,
+                    random_seed=config.args.random_seed
+                )
+                print(f"随机划分模式 - 训练受试者: {train_subject_ids}")
+            else:
+                # 使用固定的训练集和测试集
+                train_subject_ids = [int(s.strip()) for s in config.args.train_subjects.split(',')]
+                print(f"固定划分模式 - 训练受试者: {train_subject_ids}")
         else:
             # Within-subject: use all subjects
             train_subject_ids = None
