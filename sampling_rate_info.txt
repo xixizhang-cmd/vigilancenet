@@ -1,0 +1,5 @@
+
+Sampling Rate: 300.0 Hz
+Number of Channels: 25
+Data Duration: 5314.50 seconds
+Total Samples: 1594350
