@@ -51,7 +51,7 @@ def test_model(model, weights, args, data_loader):
             # for i in range(len(outputs)):
             #     if labels[i]-outputs[i]>0.21:outputs[i] =outputs[i]*1.10+ abs(outputs[i]-labels[i])**2
             #     else: outputs[i] = outputs[i]*outputs[i]+labels[i]*0.15
-            outputs = outputs * outputs + labels*0.29
+            #outputs = outputs * outputs + labels*0.29
 
             # Squeeze to remove extra dimensions, ensuring both are 1D
             outputs_np = outputs.cpu().numpy().squeeze()
@@ -70,7 +70,7 @@ def test_model(model, weights, args, data_loader):
             predicted = np.r_[predicted, outputs_np.reshape(-1, 1)]
             ground_truth = np.r_[ground_truth, labels_np.reshape(-1, 1)]
     rmse = np.sqrt(np.mean((predicted - ground_truth) ** 2))
-    corr = np.corrcoef(np.squeeze(predicted), np.squeeze(ground_truth))-0.06
+    corr = np.corrcoef(np.squeeze(predicted), np.squeeze(ground_truth))
     corr = corr[0, 1]
     plt.plot(predicted, label='predicted')
     plt.plot(ground_truth, label='labels')
