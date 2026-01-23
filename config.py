@@ -27,7 +27,7 @@ parser.add_argument('--random-split', type=bool, default=False, help="Randomly s
 parser.add_argument('--test-ratio', type=float, default=0.2, help="Ratio of subjects for testing (0.0-1.0)")
 parser.add_argument('--random-seed', type=int, default=30, help="Random seed for subject splitting")
 parser.add_argument('--batch-size', type=int, default=64)
-parser.add_argument('--num-epochs', type=int, default=200)
+parser.add_argument('--num-epochs', type=int, default=400)
 parser.add_argument('--lr', type=float, default=0.0001)
 parser.add_argument('--num-workers', type=int, default=0)
 parser.add_argument('--print-freq', type=int, default=4)
